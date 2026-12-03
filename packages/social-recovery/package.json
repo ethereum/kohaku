@@ -1,6 +1,6 @@
 {
   "name": "@kohaku-eth/social-recovery",
-  "version": "0.0.1-alpha.1",
+  "version": "0.0.1-alpha.2",
   "description": "Social recovery SDK: prepared calls, reads and proof gathering for the recovery kit's contracts.",
   "type": "module",
   "private": false,
@@ -26,7 +26,7 @@
     "./package.json": "./package.json"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "scripts": {
     "build": "echo Building @kohaku-eth/social-recovery && tsup --config tsup.config.ts",
