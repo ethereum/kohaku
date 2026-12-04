@@ -429,6 +429,9 @@ importers:
       '@noble/hashes':
         specifier: ^2.2.0
         version: 2.2.0
+      '@noble/post-quantum':
+        specifier: ^0.5.4
+        version: 0.5.4
     devDependencies:
       typescript:
         specifier: ^6.0.3
