@@ -52,6 +52,8 @@ Then open your browser at the localhost URL displayed (usually `http://localhost
 
 > ⚠️ **Security Note**: Use test seeds only. Never use production seeds on a public website.
 
+> **Note**: Accounts created before #462 store an ML-DSA key the verifier rejects, so their UserOperations fail with `AA24 signature error`. The same seeds now give a new account address, so create the account again. Until you do, the browser keeps using the old account's saved address.
+
 ### 2. Send a Transaction
 
 1. Get a free API key from [Pimlico Dashboard](https://dashboard.pimlico.io)
