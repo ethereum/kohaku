@@ -34,7 +34,7 @@ jobs:
       - name: Install
         run: |
           pnpm config set auto-install-peers false
-          pnpm install --frozen-lockfile=false
+          pnpm install --frozen-lockfile
       # - name: Lint
         # run: pnpm lint
       - name: Build Docs
