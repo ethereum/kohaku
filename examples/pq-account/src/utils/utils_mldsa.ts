@@ -1,4 +1,5 @@
 import { shake128, shake256 } from "@noble/hashes/sha3.js";
+import { genCrystals } from "@noble/post-quantum/_crystals.js";
 import { ethers } from "ethers";
 
 const RejectionSamplePoly = (
@@ -59,6 +60,28 @@ export const recoverAhat = (
 
 const N = 256;
 const newPoly = (): Int32Array => new Int32Array(N);
+
+// ML-DSA (FIPS 204) parameters: modulus q, dropped bits d of t, 256^-1 mod q and the 512th root of unity.
+const Q = 8380417;
+const D = 13;
+const N_INV_MOD_Q = 8347681;
+const ROOT_OF_UNITY = 1753;
+
+const { NTT } = genCrystals({
+  N,
+  Q,
+  F: N_INV_MOD_Q,
+  ROOT_OF_UNITY,
+  newPoly: (n: number): Int32Array => new Int32Array(n),
+  isKyber: false,
+  brvBits: 8, // log2(N)
+});
+
+const polyShiftl = (poly: Int32Array): Int32Array => {
+  for (let i = 0; i < N; i++) poly[i] <<= D;
+
+  return poly;
+};
 
 const polyDecode10Bits = (bytes: Uint8Array): Int32Array => {
   const n = 256;
@@ -157,7 +180,10 @@ export const compact_poly_256 = (coeffs: Int32Array, m: number): bigint[] => {
 };
 
 export const to_expanded_encoded_bytes = (publicKey: Uint8Array): string => {
-  const { rho, t1, tr } = decodePublicKey(publicKey);
+  const decoded = decodePublicKey(publicKey);
+  const { rho, tr } = decoded;
+  // The on-chain verifier expects t1 * 2^d in the NTT domain.
+  const t1 = decoded.t1.map((poly) => NTT.encode(polyShiftl(poly)));
 
   const A_hat = recoverAhat(rho, 4, 4);
   const A_hat_compact = compact_module_256(A_hat, 32);
