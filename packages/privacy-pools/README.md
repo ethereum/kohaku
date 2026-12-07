@@ -66,6 +66,24 @@ the allocation through fee refinement. Change is available after normal sync.
 Batch linkage, nearby deposit amounts, timing and later change withdrawals can
 still identify a sender; this option only removes exact full-balance matches.
 
+## Withdrawing to the depositor
+
+A withdrawal to the address that made the deposit links both ends of the pool and removes most of its privacy.
+`prepareUnshield` compares the recipient with the depositor of the spendable notes of the requested asset, using
+the synced state only (no extra RPC calls).
+
+```ts
+// Default ('warn'): throws PPv1DepositorCheckError until the caller confirms.
+await pp.prepareUnshield(assets, to, { depositorCheck: { confirmed: true } });
+
+// 'block': always throws, `confirmed` is ignored.
+await pp.prepareUnshield(assets, to, { depositorCheck: { mode: 'block' } });
+```
+
+The error carries `warning` (`code: 'recipient-is-depositor'`) and `mode`. Notes whose depositor is unknown skip the
+check, and the operation then has `warnings: [{ code: 'depositor-unknown', ... }]`. For a pure check of a note
+snapshot, use `checkDepositor(notes, assetAddress, recipient)`.
+
 ## External paymaster signing
 
 Paymaster unshields accept `delegation: { mode: 'external', signer }`. The exported

@@ -14,6 +14,7 @@ function setup() {
   const signer = { address: account.address, signAuthorization: vi.fn(account.signAuthorization), signTypedData: vi.fn(account.signTypedData) };
   const manager = {
     sync: vi.fn(async () => {}),
+    getNotes: vi.fn(async () => []),
     getUnshieldEstimate: vi.fn(async () => ({ mode: 'paymaster', fee: 10n })),
     getExactPaymasterWithdrawalPayloads: vi.fn(async ({ requestedNet }: { requestedNet: bigint }) => ({ payloads: [{ mode: 'paymaster', fee: 10n }], grossAmount: requestedNet + 10n })),
     getPaymasterWithdrawalPayloads: vi.fn(async () => [{ mode: 'paymaster', fee: 10n }]),
