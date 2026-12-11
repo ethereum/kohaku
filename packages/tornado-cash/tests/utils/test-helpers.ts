@@ -1,4 +1,4 @@
-import { ERC20AssetId, Host } from '@kohaku-eth/plugins';
+import { ERC20AssetId, Host, Network } from '@kohaku-eth/plugins';
 import { AbiCoder, CallExceptionError, Contract, getAddress, JsonRpcProvider, keccak256, SigningKey, toBeHex, TransactionRequest, Wallet } from "ethers";
 
 import { TornadoCashConfigs, TornadoCashProtocol, createTCBroadcaster } from '@kohaku-eth/tornado-cash';
@@ -244,7 +244,7 @@ interface SimplifiedProtocolParams {
   secretManagerFactory?: TCProtocolParams['secretManagerFactory'];
 }
 
-const cachedArtifactsLoader = () => {
+const cachedArtifactsLoader = (network: Network) => {
   let artifacts: ITornadoArtifacts | null = null;
   
   return async () => {
@@ -252,7 +252,7 @@ const cachedArtifactsLoader = () => {
       return artifacts;
     }
 
-    artifacts = await defaultArtifactsLoader();
+    artifacts = await defaultArtifactsLoader(network);
     
     return artifacts;
   }
@@ -277,7 +277,7 @@ export const getProtocolWithState = async ({
     protocolConfig,
     relayerClientFactory,
     paymasterConfig,
-    artifactsLoader: cachedArtifactsLoader(),
+    artifactsLoader: cachedArtifactsLoader(host.network),
     ...rest,
   });
 

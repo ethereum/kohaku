@@ -1,3 +1,4 @@
+import { Network } from '@kohaku-eth/plugins';
 import { loadCircuitFiles } from './circuit-loader';
 
 // Pinned to a commit rather than a branch head; the prover still checks both files
@@ -7,4 +8,4 @@ const TC_CIRCUIT_URL = `${TC_ARTIFACTS_BASE_URL}/tornado.json`;
 const TC_PROVING_KEY_URL = `${TC_ARTIFACTS_BASE_URL}/tornadoProvingKey.bin`;
 
 
-export const defaultArtifactsLoader = () => loadCircuitFiles(TC_CIRCUIT_URL, TC_PROVING_KEY_URL)
+export const defaultArtifactsLoader = (network: Network) => loadCircuitFiles(network, TC_CIRCUIT_URL, TC_PROVING_KEY_URL)
