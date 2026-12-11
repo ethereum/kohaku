@@ -59,7 +59,7 @@ export class TornadoCashProtocol implements TCInstance {
       accountIndex = 0,
       initialState = async () => ({}),
       protocolConfig,
-      artifactsLoader = defaultArtifactsLoader,
+      artifactsLoader = () => defaultArtifactsLoader(host.network),
       stateManagerWorkerUrl,
       relayerConfig,
       paymasterConfig = TornadoPaymasterConfigs,

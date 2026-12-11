@@ -5,6 +5,7 @@ import {
 } from '../../src/utils/artifacts-integrity';
 import { loadCircuitFiles } from '../../src/utils/circuit-loader';
 import { makeLazyProverFactory } from '../../src/utils/prover-factory';
+import { defaultArtifactsLoader } from '../../src/utils/default-artifacts-loader';
 
 // A legacy circom circuit whose only template runs its payload when the witness
 // generator compiles it.
@@ -42,8 +43,26 @@ describe('tornado artifacts integrity', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     try {
-      await expect(loadCircuitFiles('https://example.test/c.json', 'https://example.test/pk.bin'))
+      await expect(loadCircuitFiles({ fetch: fetchMock }, 'https://example.test/c.json', 'https://example.test/pk.bin'))
         .rejects.toThrow('HTTP 404');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('fetches the circuit and proving key through host.network.fetch', async () => {
+    const fetchMock = vi.fn(async () => new Response());
+
+    vi.stubGlobal('fetch', () => {
+      throw new Error('Unexpected global fetch');
+    });
+
+    try {
+      await defaultArtifactsLoader({ fetch: fetchMock });
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/tornado\.json$/));
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/tornadoProvingKey\.bin$/));
     } finally {
       vi.unstubAllGlobals();
     }
