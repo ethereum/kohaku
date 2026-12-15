@@ -3,21 +3,20 @@ export { ViemSignerAdapter } from './signer';
 import type { TxLog, TransactionReceipt, CallData } from '../tx';
 import type { EthereumProvider } from '../provider';
 import { Filter } from 'ox';
+import type { Provider } from 'ox/Provider';
 import type { PublicClient } from 'viem';
+import { raw } from '../raw';
 
 export const viem = (client: PublicClient): EthereumProvider<PublicClient> => {
+    // viem's getLogs() cannot take raw topics, so logs go through eth_getLogs
+    // like the raw adapter, which sends the whole filter.
+    const rawProvider = raw(client as unknown as Provider);
+
     return {
         _internal: client,
         request: client.request.bind(client),
-        async getLogs(params: Filter.Filter): Promise<TxLog[]> {
-            const logs = await client.getLogs({
-                address: params.address as `0x${string}`,
-                fromBlock: params.fromBlock as bigint,
-                toBlock: params.toBlock as bigint,
-                // topics: params.topics as HexString[],
-            });
-
-            return logs;
+        getLogs(params: Filter.Filter): Promise<TxLog[]> {
+            return rawProvider.getLogs(params);
         },
         async getChainId(): Promise<bigint> {
             return BigInt(await client.getChainId());
