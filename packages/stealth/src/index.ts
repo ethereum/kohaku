@@ -13,6 +13,7 @@ export type { StealthLog, StealthReader, TxRequest } from './util.ts';
 export * from './commitments.ts';
 export * from './ens.ts';
 export * from './registry.ts';
+export * from './pick.ts';
 export * from './send.ts';
 export * from './scan.ts';
 export * from './withdraw.ts';
