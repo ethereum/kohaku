@@ -29,7 +29,7 @@ await signer.sendTransaction(commitKeysTx(me.metaAddress, COMMITMENTS_SEPOLIA));
 
 // Sender: look up by address or ENS name, then pay.
 const found = await lookupMetaAddress(provider, 'alice.eth', { commitments: { registry: COMMITMENTS_SEPOLIA } });
-const meta = pickMetaAddress(found);  // scheme 3 when published, else scheme 1
+const meta = pickMetaAddress(found);  // scheme 3 when published, else scheme 1; throws if the published scheme 3 entry is unusable
 await sendToMetaAddress(signer, meta!, amountWei, { waitForTransaction: (h) => provider.waitForTransaction(h) });
 
 // Recipient: scan with view-only keys, then sweep each one-time address.
@@ -49,7 +49,7 @@ for (const m of matches) {
 | `commitKeysTx`, `encodeCommitKeys`, `encodeCommitHash`, `encodeCommitmentOf` | recipient | ERC-8441 section 4 commitment calldata |
 | `commitmentOfBytes`, `verifyCommitment`, `decodeCommitmentResult`, `decodeCommittedLog` | sender | section 4.2 checks |
 | `resolveEnsName`, `namehash`, `normalizeEnsName` | sender | plain ASCII ENS names through the ENS registry and resolver |
-| `lookupMetaAddress`, `pickMetaAddress` | sender | scheme 1 and scheme 3 for an address or ENS name, plus verified committed bytes. Invalid registry values are flagged, never returned |
+| `lookupMetaAddress`, `pickMetaAddress` | sender | scheme 1 and scheme 3 for an address or ENS name, plus verified committed bytes. Invalid registry values are flagged, never returned. `pickMetaAddress` throws instead of falling back to scheme 1 when the recipient published a scheme 3 entry that is not usable, unless `allowClassicalFallback` is set |
 | `prepareStealthPayment`, `sendToMetaAddress` | sender | one-time address, ETH transfer and `announce` on `0x55649E01B5Df198D18D95b5cc5051630cfD45564` |
 | `scanForPayments`, `matchAnnouncements` | recipient | Announcer logs in block chunks, matched with view-only keys for both schemes, deduplicated |
 | `stealthPrivateKeyFor`, `addressOfPrivateKey` | recipient | one-time key for a match, refused unless it controls the address |

@@ -229,6 +229,29 @@ describe('lookupMetaAddress', () => {
     expect(pickMetaAddress(r)).toBeNull();
   });
 
+  it('refuses to fall back to scheme 1 when the published scheme 3 entry is invalid', async () => {
+    const r = await lookupMetaAddress(fakeChain({ scheme1: m1, scheme3: pq.metaAddress.slice(0, 1249) }), ALICE);
+
+    expect(r.scheme3.status).toBe('invalid');
+    expect(() => pickMetaAddress(r)).toThrow(/refusing to fall back/);
+    expect(pickMetaAddress(r, 3, { allowClassicalFallback: true })).toBe(meta1);
+    expect(pickMetaAddress(r, 1)).toBe(meta1);
+  });
+
+  it('refuses to fall back to scheme 1 when a commitment has no verified bytes', async () => {
+    const commitments = { registry: COMMITMENTS_SEPOLIA };
+    const r = await lookupMetaAddress(fakeChain({ scheme1: m1, commitment: keccak_256(pq.metaAddress), logs: [] }), ALICE, { commitments });
+
+    expect(r.scheme3.status).toBe('none');
+    expect(() => pickMetaAddress(r)).toThrow(/refusing to fall back/);
+    expect(pickMetaAddress(r, 3, { allowClassicalFallback: true })).toBe(meta1);
+
+    const nothing = await lookupMetaAddress(fakeChain({ scheme1: m1 }), ALICE, { commitments });
+
+    expect(nothing.commitment).toEqual({ value: null, verified: false });
+    expect(pickMetaAddress(nothing)).toBe(meta1);
+  });
+
   it('takes scheme 3 from a verified commitment log', async () => {
     const commitment = keccak_256(pq.metaAddress);
     const chain = fakeChain({ commitment, logs: [committedLog(ALICE, pq.metaAddress)] });
