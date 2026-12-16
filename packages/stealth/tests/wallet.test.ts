@@ -113,6 +113,31 @@ describe('scan and withdraw', () => {
     }
   });
 
+  it.each([['scheme 1', meta1], ['scheme 3', pqUri]])('%s: a copied announcement with other metadata is visible, not silent', (_name, meta) => {
+    const p = prepareStealthPayment(meta, 10n ** 15n);
+    const real = logFor(p, 2n);
+    const from = (log: StealthLog, caller: string): StealthLog => ({ ...log, topics: [...log.topics.slice(0, 3), `0x${w(caller)}`] });
+    const fakeMetadata: Hex = `0x${p.metadata.slice(2, -64)}${w((10n ** 24n).toString(16))}`;
+    const fake = from(logFor({ ...p, metadata: fakeMetadata }, 1n), '0x00000000000000000000000000000000000000ff');
+    const found = matchAnnouncements([fake, real, real], keys);
+
+    expect(found).toHaveLength(1);
+    expect(found[0]!.metadata).toBe(fakeMetadata);
+    expect(found[0]!.metadataConflict).toBe(true);
+    expect(found[0]!.announcements.map((a) => [a.metadata, a.caller.toLowerCase(), a.blockNumber])).toEqual([
+      [fakeMetadata, '0x00000000000000000000000000000000000000ff', 1n],
+      [p.metadata, CALLER, 2n],
+    ]);
+    expect(addressOfPrivateKey(stealthPrivateKeyFor(found[0]!, spendKeys))).toBe(p.stealthAddress);
+
+    // An exact replay adds nothing. The same metadata from another caller is listed, without a conflict.
+    const [replayed] = matchAnnouncements([real, real], keys);
+    const [relayed] = matchAnnouncements([real, from(real, '0x00000000000000000000000000000000000000ff')], keys);
+
+    expect([replayed!.announcements.length, replayed!.metadataConflict]).toEqual([1, false]);
+    expect([relayed!.announcements.length, relayed!.metadataConflict]).toEqual([2, false]);
+  });
+
   it('a view-only scan never matches a tampered announcement', () => {
     const p = prepareStealthPayment(pqUri, 1n);
     const log = logFor(p);

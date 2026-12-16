@@ -51,7 +51,7 @@ for (const m of matches) {
 | `resolveEnsName`, `namehash`, `normalizeEnsName` | sender | plain ASCII ENS names through the ENS registry and resolver |
 | `lookupMetaAddress`, `pickMetaAddress` | sender | scheme 1 and scheme 3 for an address or ENS name, plus verified committed bytes. Invalid registry values are flagged, never returned. `pickMetaAddress` throws instead of falling back to scheme 1 when the recipient published a scheme 3 entry that is not usable, unless `allowClassicalFallback` is set |
 | `prepareStealthPayment`, `sendToMetaAddress` | sender | one-time address, ETH transfer and `announce` on `0x55649E01B5Df198D18D95b5cc5051630cfD45564` |
-| `scanForPayments`, `matchAnnouncements` | recipient | Announcer logs in block chunks, matched with view-only keys for both schemes, deduplicated |
+| `scanForPayments`, `matchAnnouncements` | recipient | Announcer logs in block chunks, matched with view-only keys for both schemes, one match per address. `announcements` lists every distinct metadata and caller, and `metadataConflict` is true when the metadata differs |
 | `stealthPrivateKeyFor`, `addressOfPrivateKey` | recipient | one-time key for a match, refused unless it controls the address |
 | `planWithdrawal` | recipient | legacy sweep, exact for a 21000 gas transfer. Gas is estimated when the reader can (EIP-8037 state gas on Sepolia), and unused gas stays as dust |
 | `generateStealthAddress`, `checkStealthAddress`, `computeStealthKey`, `parseMetaAddress`, `encodeMetaAddress`, `encodeAnnounce`, `decodeAnnouncement` | both | scheme 1 primitives |
@@ -59,6 +59,7 @@ for (const m of matches) {
 
 ## Notes
 
+- Announcement metadata is unauthenticated: anyone can copy a pending announcement and change the amount. Take the amount and token from the chain, and show nothing from `metadata` when `metadataConflict` is true.
 - Withdrawing every payment to the same public address links them again. Use a fresh address per withdrawal, or a privacy pool.
 - The RPC sees which Announcer ranges you scan and which one-time addresses you sweep. Use a private RPC or a light client when that matters.
 - `COMMITMENTS_SEPOLIA` (`0x0201A0e95407A48c76825Ec0DB7626037553F954`) is a verified but unaudited sketch of the section 4 interface. There is no mainnet deployment.

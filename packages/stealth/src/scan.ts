@@ -16,17 +16,30 @@ export type ScanKeys = {
   scheme3?: { trackingKey: Uint8Array; metaAddress: string | Uint8Array };
 };
 
+/** One announcement seen for a matched address. */
+export type ObservedAnnouncement = { metadata: Hex; caller: Hex; blockNumber?: bigint; transactionHash?: string };
+
 export type StealthMatch = {
   schemeId: 1 | 3;
   stealthAddress: Hex;
   ephemeralPublicKey: Hex;
+  /** From the first announcement seen. Unauthenticated: take the amount and token from the chain, not from here. */
   metadata: Hex;
   caller: Hex;
   blockNumber?: bigint;
   transactionHash?: string;
   /** Scheme 3 only: the hybrid payment secret. Never hand it out together with the one-time key. */
   sharedSecret?: Uint8Array;
+  /**
+   * Every distinct (metadata, caller) pair seen for this address, in log order, the first included.
+   * Anyone can copy a pending announcement, change the metadata after the view tag and land first.
+   */
+  announcements: ObservedAnnouncement[];
+  /** True when the announcements for this address carry different metadata. Show no amount from metadata then. */
+  metadataConflict: boolean;
 };
+
+type SingleMatch = Omit<StealthMatch, 'announcements' | 'metadataConflict'>;
 
 type PreparedKeys = { scheme1?: ScanKeys['scheme1']; scanner?: Scanner };
 
@@ -40,7 +53,7 @@ function prepareKeys(keys: ScanKeys): PreparedKeys {
   return out;
 }
 
-function matchOne(log: StealthLog, keys: PreparedKeys): StealthMatch | null {
+function matchOne(log: StealthLog, keys: PreparedKeys): SingleMatch | null {
   const where = {
     ...(log.blockNumber === undefined ? {} : { blockNumber: log.blockNumber }),
     ...(log.transactionHash === undefined ? {} : { transactionHash: log.transactionHash }),
@@ -85,10 +98,14 @@ function matchOne(log: StealthLog, keys: PreparedKeys): StealthMatch | null {
   return null;
 }
 
-/** Match already fetched Announcer logs against the keys. Pure, deduplicated by stealth address. */
+/**
+ * Match already fetched Announcer logs against the keys. Pure, one match per stealth address. A
+ * repeat of an address is not dropped silently: its metadata and caller go to `announcements`, and
+ * `metadataConflict` says whether the metadata differs.
+ */
 export function matchAnnouncements(logs: Iterable<StealthLog>, keys: ScanKeys): StealthMatch[] {
   const prepared = prepareKeys(keys);
-  const seen = new Set<string>();
+  const seen = new Map<string, { match: StealthMatch; pairs: Set<string> }>();
   const out: StealthMatch[] = [];
 
   for (const log of logs) {
@@ -96,9 +113,28 @@ export function matchAnnouncements(logs: Iterable<StealthLog>, keys: ScanKeys): 
 
     const m = matchOne(log, prepared);
 
-    if (m !== null && !seen.has(m.stealthAddress)) {
-      seen.add(m.stealthAddress);
-      out.push(m);
+    if (m === null) continue;
+
+    // Scheme 1 metadata keeps the hex case of the log.
+    const metadata = m.metadata.toLowerCase();
+    const pair = `${metadata}:${m.caller}`;
+    const observed: ObservedAnnouncement = {
+      metadata: m.metadata,
+      caller: m.caller,
+      ...(m.blockNumber === undefined ? {} : { blockNumber: m.blockNumber }),
+      ...(m.transactionHash === undefined ? {} : { transactionHash: m.transactionHash }),
+    };
+    const known = seen.get(m.stealthAddress);
+
+    if (known === undefined) {
+      const match: StealthMatch = { ...m, announcements: [observed], metadataConflict: false };
+
+      seen.set(m.stealthAddress, { match, pairs: new Set([pair]) });
+      out.push(match);
+    } else if (!known.pairs.has(pair)) {
+      known.pairs.add(pair);
+      known.match.announcements.push(observed);
+      known.match.metadataConflict ||= metadata !== known.match.metadata.toLowerCase();
     }
   }
 
