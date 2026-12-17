@@ -2,6 +2,7 @@ import { createAsyncThunk } from '@reduxjs/toolkit';
 import { isHex } from 'viem';
 import { IQuoteResponse, IRelayerClient } from '../../relayer/interfaces/relayer-client.interface';
 import { PPv1RelayerQuoteError, type PPv1RelayerQuoteFailure } from '../../relayer/quote-error';
+import { RelayerError } from '../../relayer/relayer-client';
 import { Address } from '../../interfaces/types.interface';
 import { addressToHex } from '../../utils';
 import { decodeRelayData, encodeRelayData } from '../../utils/encoding.utils';
@@ -35,7 +36,7 @@ export interface QuoteThunkParams {
 }
 
 class RelayFeeTooHighError extends Error {
-  constructor(readonly requiredFeeBPS: bigint, readonly maxRelayFeeBPS: bigint) {
+  constructor(readonly requiredFeeBPS: bigint, maxRelayFeeBPS: bigint) {
     super(`withdrawalData fee ${requiredFeeBPS} bps exceeds the pool's maxRelayFeeBPS ${maxRelayFeeBPS}`);
   }
 }
@@ -143,10 +144,12 @@ export const quoteThunk = createAsyncThunk<
           const message = typeof error === 'string' ? error :
             error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
               ? error.message : 'Unknown relayer error';
+          // The fee embedded in the quote, or named in the relayer's refusal of it
+          const requiredFeeBPS = error instanceof RelayFeeTooHighError || error instanceof RelayerError ? error.requiredFeeBPS : undefined;
           const failure: PPv1RelayerQuoteFailure = {
             relayerId, relayerUrl, message,
-            ...(error instanceof RelayFeeTooHighError
-              ? { reason: 'fee-too-high', requiredFeeBPS: error.requiredFeeBPS, maxRelayFeeBPS: error.maxRelayFeeBPS }
+            ...(requiredFeeBPS !== undefined && maxRelayFeeBPS !== undefined && requiredFeeBPS > maxRelayFeeBPS
+              ? { reason: 'fee-too-high', requiredFeeBPS, maxRelayFeeBPS }
               : { reason: 'quote-failed' }),
           };
 
