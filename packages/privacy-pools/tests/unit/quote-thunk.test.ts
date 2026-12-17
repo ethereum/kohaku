@@ -47,6 +47,8 @@ describe('RelayerClient.getQuote', () => {
   it('reports HTTP failures with JSON or plain-text reasons', async () => {
     for (const [status, body, reason] of [
       [400, JSON.stringify({ error: 'Amount must be a positive integer' }), 'Amount must be a positive integer'],
+      // As Cloaked Relay answers: the reason is in `message`, the status text in `error`
+      [400, JSON.stringify({ error: 'Bad request', message: 'Amount must be a positive integer' }), 'Amount must be a positive integer'],
       [503, 'upstream unavailable', 'upstream unavailable'],
     ] as const) {
       const client = new RelayerClient({ network: { fetch: vi.fn().mockResolvedValue(new Response(body, { status })) } });
@@ -201,6 +203,39 @@ describe('quoteThunk', () => {
 
     expect(best.relayerId).toBe('cheapEmbedded');
     expect(best.relayData.relayFeeBps).toBe(50n);
+  });
+
+  // As the relayers refused (HTTP 400) a quote for 0.0003 ETH on mainnet
+  it.each([
+    ['the 0xBow relayer', 3763n, {
+      message: "Quoted fee exceeds the pool's maximum relay fee; withdrawal amount is too small to cover relay costs",
+      code: 'FEE_TOO_HIGH',
+      details: {
+        message: 'Quoted fee 3763 BPS exceeds pool maximum 1000 BPS for asset 0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE; increase the withdrawal amount',
+        feeBPS: '3763', maxRelayFeeBPS: '1000', suggestedMinAmount: '1137272727272728',
+      },
+    }],
+    ['Cloaked Relay', 5375n, {
+      error: 'Bad request',
+      message: 'Required relay fee 5375 bps exceeds pool maximum 1000 bps. Increase the withdrawal amount or disable extraGas.',
+      code: 'RELAY_FEE_EXCEEDS_POOL_MAX', maxRelayFeeBPS: 1000, requiredRelayFeeBPS: '5375',
+    }],
+  ])('reports the fee %s names in its refusal as fee-too-high', async (_case, requiredFeeBPS, body) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const error: unknown = await store().dispatch(quoteThunk({
+      relayerClient: new RelayerClient({ network: { fetch: vi.fn().mockResolvedValue(Response.json(body, { status: 400 })) } }),
+      relayers: new Map([['relayer', 'https://relayer.test']]),
+      asset: ASSET,
+      amount: 3n * 10n ** 14n,
+      recipient: BigInt(USER),
+      maxRelayFeeBPS: 1000n,
+    })).unwrap().catch((error: unknown) => error);
+
+    expect(error).toBeInstanceOf(PPv1RelayerQuoteError);
+    expect(error).toMatchObject({ failures: [
+      { relayerId: 'relayer', relayerUrl: 'https://relayer.test', reason: 'fee-too-high', requiredFeeBPS, maxRelayFeeBPS: 1000n },
+    ] });
   });
 
   it('preserves per-relayer failures through estimation and withdrawal preparation', async () => {
