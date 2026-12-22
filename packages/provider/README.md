@@ -42,14 +42,14 @@ inside `AnonConfig.waitForTransaction` and now uses the shared waiting loop.
 
 | Adapter | Default interval | Default timeout |
 | --- | --- | --- |
-| raw, Helios, Colibri | 100 ms | 10 seconds |
+| raw, Helios, Colibri | 1 second | 2 minutes |
 | anon | 4 seconds | 5 minutes |
 | ethers, viem | Managed by the underlying library | Managed by the underlying library |
 
-Existing defaults remain unchanged for compatibility. A wallet that expects
-slower inclusion or RPC round trips should choose a longer timeout. Supplying
-one setting preserves the other adapter default. Values must be integers from
-1 to 2,147,483,647 milliseconds, the supported timer range.
+A wallet that expects slower inclusion or RPC round trips should choose a
+longer timeout. Supplying one setting preserves the other adapter default.
+Values must be integers from 1 to 2,147,483,647 milliseconds, the supported
+timer range.
 
 The polling interval starts after the previous request completes, so receipt
 requests do not overlap. The timeout includes time spent inside a request and

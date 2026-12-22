@@ -6,8 +6,8 @@ export type WaitForTransactionOptions = {
 };
 
 export const DEFAULT_WAIT_FOR_TRANSACTION: Readonly<WaitForTransactionOptions> = {
-    pollIntervalMs: 100,
-    timeoutMs: 10_000,
+    pollIntervalMs: 1_000,
+    timeoutMs: 120_000,
 };
 
 export const resolveWaitForTransactionOptions = (
