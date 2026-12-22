@@ -50,16 +50,16 @@ describe('raw provider receipt waiting', () => {
         expect(vi.getTimerCount()).toBe(0);
     });
 
-    it('preserves the one-argument polling default', async () => {
-        const request = vi.fn().mockResolvedValueOnce(null).mockResolvedValue(RECEIPT);
+    it('uses a one-second poll interval and waits past one mainnet block by default', async () => {
+        const request = vi.fn(async () => Date.now() >= 12_000 ? RECEIPT : null);
         const provider = raw({ request } as unknown as Provider);
         const done = provider.waitForTransaction(TX);
 
-        await vi.advanceTimersByTimeAsync(99);
+        await vi.advanceTimersByTimeAsync(999);
         expect(request).toHaveBeenCalledTimes(1);
-        await vi.advanceTimersByTimeAsync(1);
+        await vi.advanceTimersByTimeAsync(11_001);
         await expect(done).resolves.toBeUndefined();
-        expect(request).toHaveBeenCalledTimes(2);
+        expect(request).toHaveBeenCalledTimes(13);
         expect(vi.getTimerCount()).toBe(0);
     });
 
@@ -71,20 +71,20 @@ describe('raw provider receipt waiting', () => {
         const done = provider.waitForTransaction(TX);
         const rejected = expect(done).rejects.toThrow(`Timed out waiting for transaction: ${TX}`);
 
-        await vi.advanceTimersByTimeAsync(10_000);
+        await vi.advanceTimersByTimeAsync(120_000);
         await rejected;
-        expect(request).toHaveBeenCalledTimes(5);
+        expect(request).toHaveBeenCalledTimes(60);
         expect(vi.getTimerCount()).toBe(0);
     });
 
     it('keeps the default polling interval when only the timeout is supplied', async () => {
-        const request = vi.fn(async () => Date.now() >= 300 ? RECEIPT : null);
+        const request = vi.fn(async () => Date.now() >= 3_000 ? RECEIPT : null);
         const provider = raw({ request } as unknown as Provider, {
             waitForTransaction: { timeoutMs: 5_000 },
         });
         const done = provider.waitForTransaction(TX);
 
-        await vi.advanceTimersByTimeAsync(300);
+        await vi.advanceTimersByTimeAsync(3_000);
         await expect(done).resolves.toBeUndefined();
         expect(request).toHaveBeenCalledTimes(4);
         expect(vi.getTimerCount()).toBe(0);
@@ -108,7 +108,7 @@ describe('raw provider receipt waiting', () => {
         const provider = raw({ request } as unknown as Provider);
         const rejected = expect(provider.waitForTransaction(TX)).rejects.toBe(failure);
 
-        await vi.advanceTimersByTimeAsync(100);
+        await vi.advanceTimersByTimeAsync(1_000);
         await rejected;
         expect(vi.getTimerCount()).toBe(0);
     });
