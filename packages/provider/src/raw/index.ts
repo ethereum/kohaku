@@ -98,7 +98,7 @@ export const raw = (client: Provider, options: RawProviderOptions = {}): Ethereu
         async getTransactionCount(address: `0x${string}`, block?: number): Promise<number> {
             const hex = await client.request({
                 method: 'eth_getTransactionCount',
-                params: [address, block ? toHex(block) : 'latest'],
+                params: [address, block !== undefined ? toHex(block) : 'latest'],
             }) as HexString;
 
             return Number(hexToBigInt(hex));

@@ -74,7 +74,7 @@ export const viem = (client: PublicClient): EthereumProvider<PublicClient> => {
             return await client.getGasPrice();
         },
         async getTransactionCount(address: `0x${string}`, block?: number): Promise<number> {
-            return await client.getTransactionCount({ address: address, blockNumber: block ? BigInt(block) : undefined });
+            return await client.getTransactionCount({ address: address, blockNumber: block !== undefined ? BigInt(block) : undefined });
 
         }
     };

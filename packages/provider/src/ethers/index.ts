@@ -81,7 +81,7 @@ export const ethers = (provider: JsonRpcProvider): EthereumProvider<JsonRpcProvi
       return await provider.getFeeData().then((feeData) => feeData.gasPrice ?? BigInt(0));
     },
     async getTransactionCount(address: `0x${string}`, block?: number): Promise<number> {
-      return await provider.getTransactionCount(address, block ? block : 'latest');
+      return await provider.getTransactionCount(address, block !== undefined ? block : 'latest');
     }
   };
 };
